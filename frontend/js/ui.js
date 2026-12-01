@@ -96,21 +96,39 @@ export function renderRak(bahanList, fullList = bahanList, keyword = '', resetCa
 
 export function renderBon(bahanList) {
   const menipis = bahanList.filter(b => b.stok < b.min_stok);
-  let html = `<div class="bon-title">Bon belanja</div><div class="bon-date">${hariIni()}</div>`;
+  let html = `
+    <div class="bon-header">
+      <div class="bon-title"><i data-lucide="receipt"></i> BON BELANJA</div>
+      <div class="bon-sub">STOK DAPUR &bull; DAFTAR BELANJA</div>
+      <div class="bon-date">${hariIni()}</div>
+    </div>`;
 
   if (!menipis.length) {
-    html += `<hr class="bon-divider"><div class="bon-empty">Semua stok aman 👍</div>`;
+    html += `<hr class="bon-divider bon-divider-double"><div class="bon-empty">Semua stok aman 👍<br><span>Belum ada bahan yang perlu dibeli.</span></div>`;
   } else {
     let total = 0;
+    html += `<hr class="bon-divider bon-divider-double">`;
+    html += `<div class="bon-col-head"><span>ITEM</span><span>SUBTOTAL</span></div>`;
     html += `<hr class="bon-divider">`;
     menipis.forEach(b => {
       const perlu = b.min_stok - b.stok;
       const biaya = perlu * b.harga_satuan;
       total += biaya;
-      html += `<div class="bon-line"><span class="bon-name">${b.nama_bahan}</span><span class="bon-detail">${formatJumlah(perlu)} ${b.satuan} <span class="bon-price">${formatRp(biaya)}</span></span></div>`;
+      html += `
+        <div class="bon-line">
+          <div class="bon-item-top">
+            <span class="bon-name">${b.nama_bahan}</span>
+            <span class="bon-price">${formatRp(biaya)}</span>
+          </div>
+          <div class="bon-item-calc">${formatJumlah(perlu)} ${b.satuan} &times; ${formatRp(b.harga_satuan)}</div>
+        </div>`;
     });
-    html += `<hr class="bon-divider"><div class="bon-total"><span>Total</span><span class="bon-price">${formatRp(total)}</span></div>`;
-    html += `<div class="bon-note">Estimasi beli sampai batas minimum.</div>`;
+    html += `<hr class="bon-divider bon-divider-double">`;
+    html += `<div class="bon-meta-row"><span>Jumlah item</span><span>${menipis.length} bahan</span></div>`;
+    html += `<div class="bon-total"><span>TOTAL</span><span class="bon-price">${formatRp(total)}</span></div>`;
+    html += `<hr class="bon-divider">`;
+    html += `<div class="bon-note">Perkiraan belanja untuk menutup kekurangan stok yang menipis.</div>`;
+    html += `<div class="bon-footer-mark">*** TERIMA KASIH ***</div>`;
   }
   document.getElementById('bon-belanja').innerHTML = html;
   refreshIcons();

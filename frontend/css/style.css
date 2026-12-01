@@ -38,6 +38,7 @@
   --glass-bg:   rgba(255,255,255,.72);
   --glass-blur: 16px;
   --glass-border: rgba(255,255,255,.45);
+  --bon-paper:  #FFFDF7;
 }
 
 /* ---- Design Tokens: Dark ---- */
@@ -70,6 +71,7 @@
   --glass-bg:   rgba(18,26,21,.78);
   --glass-blur: 16px;
   --glass-border: rgba(255,255,255,.08);
+  --bon-paper:  #141D17;
 }
 
 /* ---- Reset & Base ---- */
@@ -768,55 +770,114 @@ table{border-collapse:collapse;width:100%}
 
 /* ---- Bon Belanja (Receipt Style) ---- */
 .bon{
-  background:var(--bg-card);
-  border:1px solid var(--border);
-  border-radius:var(--radius);
-  padding:1.25rem;
+  background:var(--bon-paper);
+  border-left:1px solid var(--border);
+  border-right:1px solid var(--border);
+  border-radius:0;
+  padding:1.25rem 1.15rem;
   font-family:var(--font-m);
   font-size:.8rem;
   position:sticky;
-  top:5rem;
+  top:5.4rem;
+  margin:8px 0;
   color:var(--dim);
-  box-shadow:var(--shadow-card);
-  transition:box-shadow .2s;
+  filter:drop-shadow(0 6px 16px rgba(38,51,44,.08));
+  transition:filter .2s;
 }
-.bon:hover{box-shadow:var(--shadow-hover)}
+.bon::before,
+.bon::after{
+  content:'';
+  position:absolute;
+  left:-1px;
+  right:-1px;
+  height:8px;
+  pointer-events:none;
+  background-size:14px 8px;
+  background-repeat:repeat-x;
+}
+.bon::before{
+  top:-8px;
+  background-image:
+    linear-gradient(135deg, transparent 50%, var(--bon-paper) 50%),
+    linear-gradient(-135deg, transparent 50%, var(--bon-paper) 50%);
+}
+.bon::after{
+  bottom:-8px;
+  background-image:
+    linear-gradient(45deg, transparent 50%, var(--bon-paper) 50%),
+    linear-gradient(-45deg, transparent 50%, var(--bon-paper) 50%);
+}
+.bon:hover{filter:drop-shadow(0 10px 22px rgba(38,51,44,.13))}
+.bon-header{text-align:center;margin-bottom:.65rem}
 .bon-title{
-  font-family:var(--font-h);
-  font-size:1.1rem;
+  font-family:var(--font-m);
+  font-size:1rem;
   font-weight:700;
+  letter-spacing:.08em;
   color:var(--text);
-  margin-bottom:.2rem;
+  margin-bottom:.15rem;
   display:flex;
   align-items:center;
-  gap:.35rem;
+  justify-content:center;
+  gap:.4rem;
 }
-.bon-date{font-size:.75rem;margin-bottom:.65rem}
+.bon-sub{font-size:.66rem;letter-spacing:.1em;color:var(--dim);margin-bottom:.25rem}
+.bon-date{font-size:.72rem;color:var(--dim)}
 .bon-divider{border:none;border-top:1px dashed var(--border);margin:.6rem 0}
-.bon-line{
+.bon-divider-double{border-top-style:dashed;border-top-width:2px}
+.bon-col-head{
   display:flex;
   justify-content:space-between;
-  gap:.5rem;
-  padding:.25rem 0;
+  font-size:.66rem;
+  font-weight:600;
+  letter-spacing:.08em;
+  color:var(--dim);
+}
+.bon-line{
+  padding:.35rem 0;
   font-size:.78rem;
   transition:background .15s;
   border-radius:4px;
 }
-.bon-line:hover{background:var(--bg-input);padding:.25rem .35rem;margin:0 -.35rem}
-.bon-line .bon-name{color:var(--text)}
-.bon-line .bon-detail{text-align:right;white-space:nowrap}
-.bon-price{color:var(--green-t);font-weight:600}
+.bon-line:hover{background:var(--bg-input);padding:.35rem .35rem;margin:0 -.35rem}
+.bon-item-top{
+  display:flex;
+  justify-content:space-between;
+  align-items:baseline;
+  gap:.5rem;
+}
+.bon-item-top .bon-name{color:var(--text);font-weight:500}
+.bon-item-calc{font-size:.7rem;color:var(--dim);margin-top:.1rem}
+.bon-price{color:var(--green-t);font-weight:600;white-space:nowrap}
+.bon-meta-row{
+  display:flex;
+  justify-content:space-between;
+  font-size:.74rem;
+  color:var(--dim);
+  margin-bottom:.25rem;
+}
 .bon-total{
   display:flex;
   justify-content:space-between;
+  align-items:baseline;
   font-weight:700;
-  font-size:.88rem;
+  font-size:.92rem;
   padding:.25rem 0;
   color:var(--text);
+  letter-spacing:.03em;
 }
-.bon-total .bon-price{font-size:.88rem}
-.bon-note{font-size:.72rem;font-style:italic;color:var(--dim);margin-top:.4rem}
-.bon-empty{font-size:.82rem;color:var(--dim);padding:.5rem 0;text-align:center}
+.bon-total .bon-price{font-size:.95rem}
+.bon-note{font-size:.71rem;font-style:italic;color:var(--dim);margin-top:.35rem;line-height:1.45;text-align:center}
+.bon-footer-mark{
+  text-align:center;
+  font-size:.66rem;
+  letter-spacing:.12em;
+  color:var(--dim);
+  margin-top:.65rem;
+  opacity:.75;
+}
+.bon-empty{font-size:.8rem;color:var(--dim);padding:.75rem 0;text-align:center;line-height:1.5}
+.bon-empty span{font-size:.72rem;opacity:.85}
 
 /* ---- Empty & Reset ---- */
 .empty-text{text-align:center;color:var(--dim);padding:1.5rem 0;font-size:.85rem}
