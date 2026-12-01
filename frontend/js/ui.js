@@ -24,17 +24,51 @@ function levelPercent(b) {
   return Math.min(Math.round((b.stok / (b.min_stok * 2)) * 100), 100);
 }
 
-export function renderRak(bahanList) {
-  const total   = bahanList.length;
-  const menipis = bahanList.filter(b => b.stok < b.min_stok).length;
-  const nilai   = bahanList.reduce((s, b) => s + b.stok * b.harga_satuan, 0);
+export function updateFilterCounts(fullList) {
+  const countSemua = fullList.length;
+  const countMenipis = fullList.filter(b => b.stok < b.min_stok).length;
+  const countHampir = fullList.filter(b => b.stok >= b.min_stok && b.stok < b.min_stok * 1.5).length;
+  const countAman = fullList.filter(b => b.stok >= b.min_stok * 1.5).length;
+
+  const setBadge = (filterVal, count) => {
+    const badge = document.querySelector(`.filter-pill[data-filter="${filterVal}"] .pill-count`);
+    if (badge) badge.textContent = count;
+  };
+
+  setBadge('semua', countSemua);
+  setBadge('menipis', countMenipis);
+  setBadge('hampir', countHampir);
+  setBadge('aman', countAman);
+}
+
+export function renderRak(bahanList, fullList = bahanList, keyword = '', resetCallback = null) {
+  const total   = fullList.length;
+  const menipis = fullList.filter(b => b.stok < b.min_stok).length;
+  const nilai   = fullList.reduce((s, b) => s + b.stok * b.harga_satuan, 0);
 
   document.getElementById('summary-bar').innerHTML =
     `<span><i data-lucide="package-2"></i> <span class="val">${total}</span> bahan</span>` +
     `<span><i data-lucide="triangle-alert"></i> <span class="val-red">${menipis}</span> menipis</span>` +
     `<span><i data-lucide="banknote"></i> Nilai stok <span class="val-green">${formatRp(nilai)}</span></span>`;
 
-  document.getElementById('bahan-grid').innerHTML = bahanList.map(b => {
+  const gridEl = document.getElementById('bahan-grid');
+
+  if (bahanList.length === 0) {
+    gridEl.innerHTML = `
+      <div class="empty-filter-state">
+        <i data-lucide="search-x" class="empty-icon"></i>
+        <div class="empty-text">Tidak ada bahan yang cocok ${keyword ? `dengan kata kunci "<b>${keyword}</b>"` : 'dengan filter ini'}.</div>
+        <button type="button" class="btn btn-outline btn-sm" id="btn-reset-filter"><i data-lucide="rotate-ccw"></i> Reset filter & pencarian</button>
+      </div>`;
+    if (resetCallback) {
+      const resetBtn = document.getElementById('btn-reset-filter');
+      if (resetBtn) resetBtn.addEventListener('click', resetCallback);
+    }
+    refreshIcons();
+    return;
+  }
+
+  gridEl.innerHTML = bahanList.map(b => {
     const s   = getStatus(b);
     const pct = levelPercent(b);
     return `
