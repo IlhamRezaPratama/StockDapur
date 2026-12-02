@@ -24,27 +24,61 @@ function levelPercent(b) {
   return Math.min(Math.round((b.stok / (b.min_stok * 2)) * 100), 100);
 }
 
-export function renderRak(bahanList) {
-  const total   = bahanList.length;
-  const menipis = bahanList.filter(b => b.stok < b.min_stok).length;
-  const nilai   = bahanList.reduce((s, b) => s + b.stok * b.harga_satuan, 0);
+export function updateFilterCounts(fullList) {
+  const countSemua = fullList.length;
+  const countMenipis = fullList.filter(b => b.stok < b.min_stok).length;
+  const countHampir = fullList.filter(b => b.stok >= b.min_stok && b.stok < b.min_stok * 1.5).length;
+  const countAman = fullList.filter(b => b.stok >= b.min_stok * 1.5).length;
+
+  const setBadge = (filterVal, count) => {
+    const badge = document.querySelector(`.filter-pill[data-filter="${filterVal}"] .pill-count`);
+    if (badge) badge.textContent = count;
+  };
+
+  setBadge('semua', countSemua);
+  setBadge('menipis', countMenipis);
+  setBadge('hampir', countHampir);
+  setBadge('aman', countAman);
+}
+
+export function renderRak(bahanList, fullList = bahanList, keyword = '', resetCallback = null, bisaKelola = true) {
+  const total   = fullList.length;
+  const menipis = fullList.filter(b => b.stok < b.min_stok).length;
+  const nilai   = fullList.reduce((s, b) => s + b.stok * b.harga_satuan, 0);
 
   document.getElementById('summary-bar').innerHTML =
     `<span><i data-lucide="package-2"></i> <span class="val">${total}</span> bahan</span>` +
     `<span><i data-lucide="triangle-alert"></i> <span class="val-red">${menipis}</span> menipis</span>` +
     `<span><i data-lucide="banknote"></i> Nilai stok <span class="val-green">${formatRp(nilai)}</span></span>`;
 
-  document.getElementById('bahan-grid').innerHTML = bahanList.map(b => {
+  const gridEl = document.getElementById('bahan-grid');
+
+  if (bahanList.length === 0) {
+    gridEl.innerHTML = `
+      <div class="empty-filter-state">
+        <i data-lucide="search-x" class="empty-icon"></i>
+        <div class="empty-text">Tidak ada bahan yang cocok ${keyword ? `dengan kata kunci "<b>${keyword}</b>"` : 'dengan filter ini'}.</div>
+        <button type="button" class="btn btn-outline btn-sm" id="btn-reset-filter"><i data-lucide="rotate-ccw"></i> Reset filter & pencarian</button>
+      </div>`;
+    if (resetCallback) {
+      const resetBtn = document.getElementById('btn-reset-filter');
+      if (resetBtn) resetBtn.addEventListener('click', resetCallback);
+    }
+    refreshIcons();
+    return;
+  }
+
+  gridEl.innerHTML = bahanList.map(b => {
     const s   = getStatus(b);
     const pct = levelPercent(b);
     return `
       <div class="bahan-card">
         <div class="card-top">
           <span class="badge badge-${s.cls}">${s.label}</span>
-          <div class="card-actions">
+          ${bisaKelola ? `<div class="card-actions">
             <button class="btn-icon" title="Ubah" onclick="startEdit('${b._id}')"><i data-lucide="pencil"></i></button>
             <button class="btn-icon" title="Hapus" onclick="confirmDel('${b._id}')"><i data-lucide="trash-2"></i></button>
-          </div>
+          </div>` : ''}
         </div>
         <div class="card-name">${b.nama_bahan}</div>
         <div class="card-stok">
@@ -62,21 +96,39 @@ export function renderRak(bahanList) {
 
 export function renderBon(bahanList) {
   const menipis = bahanList.filter(b => b.stok < b.min_stok);
-  let html = `<div class="bon-title">Bon belanja</div><div class="bon-date">${hariIni()}</div>`;
+  let html = `
+    <div class="bon-header">
+      <div class="bon-title"><i data-lucide="receipt"></i> BON BELANJA</div>
+      <div class="bon-sub">STOK DAPUR &bull; DAFTAR BELANJA</div>
+      <div class="bon-date">${hariIni()}</div>
+    </div>`;
 
   if (!menipis.length) {
-    html += `<hr class="bon-divider"><div class="bon-empty">Semua stok aman 👍</div>`;
+    html += `<hr class="bon-divider bon-divider-double"><div class="bon-empty">Semua stok aman 👍<br><span>Belum ada bahan yang perlu dibeli.</span></div>`;
   } else {
     let total = 0;
+    html += `<hr class="bon-divider bon-divider-double">`;
+    html += `<div class="bon-col-head"><span>ITEM</span><span>SUBTOTAL</span></div>`;
     html += `<hr class="bon-divider">`;
     menipis.forEach(b => {
       const perlu = b.min_stok - b.stok;
       const biaya = perlu * b.harga_satuan;
       total += biaya;
-      html += `<div class="bon-line"><span class="bon-name">${b.nama_bahan}</span><span class="bon-detail">${formatJumlah(perlu)} ${b.satuan} <span class="bon-price">${formatRp(biaya)}</span></span></div>`;
+      html += `
+        <div class="bon-line">
+          <div class="bon-item-top">
+            <span class="bon-name">${b.nama_bahan}</span>
+            <span class="bon-price">${formatRp(biaya)}</span>
+          </div>
+          <div class="bon-item-calc">${formatJumlah(perlu)} ${b.satuan} &times; ${formatRp(b.harga_satuan)}</div>
+        </div>`;
     });
-    html += `<hr class="bon-divider"><div class="bon-total"><span>Total</span><span class="bon-price">${formatRp(total)}</span></div>`;
-    html += `<div class="bon-note">Estimasi beli sampai batas minimum.</div>`;
+    html += `<hr class="bon-divider bon-divider-double">`;
+    html += `<div class="bon-meta-row"><span>Jumlah item</span><span>${menipis.length} bahan</span></div>`;
+    html += `<div class="bon-total"><span>TOTAL</span><span class="bon-price">${formatRp(total)}</span></div>`;
+    html += `<hr class="bon-divider">`;
+    html += `<div class="bon-note">Perkiraan belanja untuk menutup kekurangan stok yang menipis.</div>`;
+    html += `<div class="bon-footer-mark">*** TERIMA KASIH ***</div>`;
   }
   document.getElementById('bon-belanja').innerHTML = html;
   refreshIcons();

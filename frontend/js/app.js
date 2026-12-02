@@ -1,5 +1,5 @@
 import { loginApi, logoutApi, cekSesiApi, getBahanApi, tambahBahanApi, ubahBahanApi, hapusBahanApi, catatApi } from './api.js';
-import { renderRak, renderBon, renderCatat, renderJurnal, formatJumlah } from './ui.js';
+import { renderRak, renderBon, renderCatat, renderJurnal, formatJumlah, getStatus, updateFilterCounts } from './ui.js';
 
 let penggunaAktif = null;
 let daftarBahan   = [];
@@ -8,8 +8,11 @@ let tabAktif      = 'rak';
 let tipeCatatat   = 'masuk';
 let idSedangEdit  = null;
 let idAkanHapus   = null;
+let keywordCari   = '';
+let filterStatus  = 'semua';
 
 const el = id => document.getElementById(id);
+const bisaKelola = () => Boolean(penggunaAktif && penggunaAktif.role !== 'staf');
 
 function toast(pesan, tipe) {
   const t = el('toast');
@@ -29,9 +32,41 @@ function setTheme(tema) {
   if (window.lucide) window.lucide.createIcons();
 }
 
+function getFilteredBahan() {
+  const q = keywordCari.trim().toLowerCase();
+  return daftarBahan.filter(b => {
+    const matchNama = !q || b.nama_bahan.toLowerCase().includes(q);
+    if (!matchNama) return false;
+
+    if (filterStatus === 'semua') return true;
+    const s = getStatus(b);
+    if (filterStatus === 'menipis') return s.cls === 'red';
+    if (filterStatus === 'hampir')  return s.cls === 'yellow';
+    if (filterStatus === 'aman')    return s.cls === 'green';
+    return true;
+  });
+}
+
+function resetPencarianFilter() {
+  keywordCari = '';
+  filterStatus = 'semua';
+  const inputCari = el('cari-bahan');
+  if (inputCari) inputCari.value = '';
+  const btnClear = el('btn-clear-cari');
+  if (btnClear) btnClear.style.display = 'none';
+  document.querySelectorAll('.filter-pill').forEach(btn => {
+    btn.classList.toggle('active', btn.dataset.filter === 'semua');
+  });
+  render();
+}
+
 function render() {
   renderBon(daftarBahan);
-  if (tabAktif === 'rak')    renderRak(daftarBahan);
+  if (tabAktif === 'rak') {
+    updateFilterCounts(daftarBahan);
+    const filtered = getFilteredBahan();
+    renderRak(filtered, daftarBahan, keywordCari, resetPencarianFilter, bisaKelola());
+  }
   if (tabAktif === 'catat')  renderCatat(daftarBahan, riwayat, tipeCatatat);
   if (tabAktif === 'jurnal') renderJurnal(riwayat);
 }
@@ -59,7 +94,11 @@ async function tampilkanApp(pengguna) {
   penggunaAktif = pengguna;
   el('login-page').style.display = 'none';
   el('app').style.display = '';
-  el('user-tag').innerHTML = `<i data-lucide="user-circle"></i> ${pengguna.nama} <button class="btn-logout-icon" id="btn-logout" title="Keluar"><i data-lucide="log-out"></i></button>`;
+  const roleLabel = bisaKelola() ? 'Pemilik' : 'Staf';
+  const roleCls   = bisaKelola() ? '' : ' role-staf';
+  el('user-tag').innerHTML = `<i data-lucide="user-circle"></i> ${pengguna.nama} <span class="role-badge${roleCls}">${roleLabel}</span> <button class="btn-logout-icon" id="btn-logout" title="Keluar"><i data-lucide="log-out"></i></button>`;
+  el('details-add').open = false;
+  el('details-add').style.display = bisaKelola() ? '' : 'none';
   lucide.createIcons();
   el('btn-logout').addEventListener('click', e => { e.preventDefault(); prosesLogout(); });
   const data = await getBahanApi();
@@ -72,6 +111,8 @@ async function prosesLogout() {
   penggunaAktif = null;
   daftarBahan   = [];
   riwayat       = [];
+  keywordCari   = '';
+  filterStatus  = 'semua';
   el('app').style.display = 'none';
   el('login-page').style.display = 'flex';
   el('form-login').reset();
@@ -79,6 +120,7 @@ async function prosesLogout() {
 
 async function simpanBahan(e) {
   e.preventDefault();
+  if (!bisaKelola()) return;
   const payload = {
     namaBahan:   el('add-nama').value.trim(),
     satuan:      el('add-satuan').value.trim(),
@@ -104,6 +146,7 @@ async function simpanBahan(e) {
 }
 
 window.startEdit = function(id) {
+  if (!bisaKelola()) return;
   const b = daftarBahan.find(x => x._id === id);
   if (!b) return;
   idSedangEdit = id;
@@ -131,6 +174,7 @@ function resetFormBahan() {
 }
 
 window.confirmDel = function(id) {
+  if (!bisaKelola()) return;
   const b = daftarBahan.find(x => x._id === id);
   if (!b) return;
   idAkanHapus = id;
@@ -139,6 +183,7 @@ window.confirmDel = function(id) {
 };
 
 async function hapusBahan() {
+  if (!bisaKelola()) return;
   if (idAkanHapus !== null) {
     await hapusBahanApi(idAkanHapus);
     daftarBahan = daftarBahan.filter(b => b._id !== idAkanHapus);
@@ -210,9 +255,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     b.addEventListener('click', () => setTheme(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark'))
   );
 
-  const sesi = await cekSesiApi().catch(() => ({ ok: false }));
-  if (sesi.ok) { tampilkanApp(sesi.pengguna); return; }
-
+  // Pasang semua event listener form dan navigasi
   el('form-login').addEventListener('submit', prosesLogin);
   el('nav-tabs').addEventListener('click', e => { const b = e.target.closest('.tab-btn'); if (b) pindahTab(b.dataset.tab); });
   el('catat-toggle').addEventListener('click', e => { const b = e.target.closest('.toggle-btn'); if (b) setTipeCatatat(b.dataset.type); });
@@ -223,4 +266,43 @@ document.addEventListener('DOMContentLoaded', async () => {
   el('confirm-yes').addEventListener('click', hapusBahan);
   el('confirm-no').addEventListener('click', () => { el('confirm-overlay').style.display = 'none'; idAkanHapus = null; });
   el('confirm-overlay').addEventListener('click', e => { if (e.target === el('confirm-overlay')) { el('confirm-overlay').style.display = 'none'; idAkanHapus = null; } });
+
+  // Event listener untuk Pencarian Bahan
+  const inputCari = el('cari-bahan');
+  const btnClearCari = el('btn-clear-cari');
+  if (inputCari) {
+    inputCari.addEventListener('input', e => {
+      keywordCari = e.target.value;
+      if (btnClearCari) btnClearCari.style.display = keywordCari ? 'flex' : 'none';
+      render();
+    });
+  }
+  if (btnClearCari) {
+    btnClearCari.addEventListener('click', () => {
+      if (inputCari) inputCari.value = '';
+      keywordCari = '';
+      btnClearCari.style.display = 'none';
+      render();
+      if (inputCari) inputCari.focus();
+    });
+  }
+
+  // Event listener untuk Filter Status (Semua / Menipis / Hampir / Aman)
+  const filterGroup = el('filter-status-group');
+  if (filterGroup) {
+    filterGroup.addEventListener('click', e => {
+      const btn = e.target.closest('.filter-pill');
+      if (!btn) return;
+      filterStatus = btn.dataset.filter;
+      document.querySelectorAll('.filter-pill').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      render();
+    });
+  }
+
+  // Cek apakah ada sesi login aktif
+  const sesi = await cekSesiApi().catch(() => ({ ok: false }));
+  if (sesi.ok) {
+    tampilkanApp(sesi.pengguna);
+  }
 });

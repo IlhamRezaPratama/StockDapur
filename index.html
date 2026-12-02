@@ -35,6 +35,14 @@
         <div id="login-error" class="err" style="display:none"></div>
 
         <button type="submit" class="btn btn-green btn-full"><i data-lucide="log-in"></i> Masuk</button>
+
+        <div class="demo-box-hint">
+          <i data-lucide="info"></i>
+          <div class="demo-box-list">
+            <div>Pemilik: <b>admin</b> &middot; Password: <b>admin123</b></div>
+            <div>Staf: <b>staf</b> &middot; Password: <b>staf123</b></div>
+          </div>
+        </div>
       </form>
     </div>
   </div>
@@ -64,6 +72,31 @@
         <section id="tab-rak" class="tab-panel active">
 
           <div class="summary" id="summary-bar"></div>
+
+          <!-- Toolbar: Pencarian dan Filter Status Bahan -->
+          <div class="rak-toolbar">
+            <div class="search-box">
+              <i data-lucide="search" class="search-icon"></i>
+              <input type="text" id="cari-bahan" placeholder="Cari nama bahan..." autocomplete="off">
+              <button type="button" id="btn-clear-cari" class="btn-clear-search" style="display:none" title="Hapus pencarian">
+                <i data-lucide="x"></i>
+              </button>
+            </div>
+            <div class="filter-group" id="filter-status-group">
+              <button type="button" class="filter-pill active" data-filter="semua">
+                Semua <span class="pill-count">0</span>
+              </button>
+              <button type="button" class="filter-pill pill-red" data-filter="menipis">
+                Menipis <span class="pill-count">0</span>
+              </button>
+              <button type="button" class="filter-pill pill-yellow" data-filter="hampir">
+                Hampir <span class="pill-count">0</span>
+              </button>
+              <button type="button" class="filter-pill pill-green" data-filter="aman">
+                Aman <span class="pill-count">0</span>
+              </button>
+            </div>
+          </div>
 
           <div class="bahan-grid" id="bahan-grid"></div>
 
