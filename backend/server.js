@@ -26,7 +26,17 @@ async function getDB() {
 // CORS manual agar preflight OPTIONS selalu dibalas 200
 // dan header akses diberikan ke GitHub Pages.
 app.use((req, res, next) => {
-  res.header('Access-Control-Allow-Origin', 'https://ilhamrezapratama.github.io');
+  const allowedOrigins = [
+    'https://stockdapur.netlify.app',
+    'https://ilhamrezapratama.github.io'
+  ];
+  const origin = req.headers.origin;
+  if (allowedOrigins.includes(origin)) {
+    res.header('Access-Control-Allow-Origin', origin);
+  } else {
+    res.header('Access-Control-Allow-Origin', 'https://stockdapur.netlify.app');
+  }
+
   res.header('Access-Control-Allow-Credentials', 'true');
   res.header('Access-Control-Allow-Methods', 'GET,POST,PUT,DELETE,OPTIONS');
   res.header('Access-Control-Allow-Headers', 'Content-Type,Authorization');

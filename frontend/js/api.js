@@ -4,7 +4,7 @@
 // Tujuan memisahkannya ke file sendiri adalah agar kalau suatu saat alamat backend berubah,
 // cukup mengubah satu baris di file ini, tidak perlu mencari di seluruh kode.
 
-const BASE = 'https://stock-dapur.vercel.app/api';
+const BASE = 'https://stockdapur.netlify.app/api';
 
 // Token disimpan di localStorage dan dimuat ulang setiap kali halaman dibuka.
 // Token ini dikirim di header Authorization setiap request agar server bisa verifikasi identitas.
