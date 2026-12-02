@@ -60,6 +60,15 @@ async function harusLogin(req, res, next) {
   }
 }
 
+// FITUR: Middleware pembatas role (khusus pemilik/admin)
+// Mencegah akun staf melakukan tambah, ubah, atau hapus master bahan.
+function hanyaPemilik(req, res, next) {
+  if (req.pengguna && req.pengguna.role === 'staf') {
+    return res.status(403).json({ ok: false, pesan: 'Akses ditolak. Hanya pemilik yang dapat mengelola bahan.' });
+  }
+  next();
+}
+
 // FITUR: Login pengguna
 // Menerima username dan password dari form login.
 // Kalau cocok dengan database, mengembalikan token berupa base64 username dan password
@@ -94,7 +103,7 @@ app.get('/api/stok', harusLogin, async (req, res) => {
 });
 
 // FITUR: Tambah bahan baru
-app.post('/api/stok', harusLogin, async (req, res) => {
+app.post('/api/stok', harusLogin, hanyaPemilik, async (req, res) => {
   const db  = await getDB();
   const baru = {
     nama_bahan:   req.body.namaBahan,
@@ -108,7 +117,7 @@ app.post('/api/stok', harusLogin, async (req, res) => {
 });
 
 // FITUR: Ubah data bahan
-app.put('/api/stok/:id', harusLogin, async (req, res) => {
+app.put('/api/stok/:id', harusLogin, hanyaPemilik, async (req, res) => {
   const db = await getDB();
   const perubahan = {};
   if (req.body.namaBahan)                 perubahan.nama_bahan   = req.body.namaBahan;
@@ -121,7 +130,7 @@ app.put('/api/stok/:id', harusLogin, async (req, res) => {
 });
 
 // FITUR: Hapus bahan
-app.delete('/api/stok/:id', harusLogin, async (req, res) => {
+app.delete('/api/stok/:id', harusLogin, hanyaPemilik, async (req, res) => {
   const db = await getDB();
   await db.collection('bahan').deleteOne({ _id: new ObjectId(req.params.id) });
   res.json({ ok: true });

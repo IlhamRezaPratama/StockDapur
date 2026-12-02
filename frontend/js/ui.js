@@ -41,7 +41,7 @@ export function updateFilterCounts(fullList) {
   setBadge('aman', countAman);
 }
 
-export function renderRak(bahanList, fullList = bahanList, keyword = '', resetCallback = null) {
+export function renderRak(bahanList, fullList = bahanList, keyword = '', resetCallback = null, bisaKelola = true) {
   const total   = fullList.length;
   const menipis = fullList.filter(b => b.stok < b.min_stok).length;
   const nilai   = fullList.reduce((s, b) => s + b.stok * b.harga_satuan, 0);
@@ -75,10 +75,10 @@ export function renderRak(bahanList, fullList = bahanList, keyword = '', resetCa
       <div class="bahan-card">
         <div class="card-top">
           <span class="badge badge-${s.cls}">${s.label}</span>
-          <div class="card-actions">
+          ${bisaKelola ? `<div class="card-actions">
             <button class="btn-icon" title="Ubah" onclick="startEdit('${b._id}')"><i data-lucide="pencil"></i></button>
             <button class="btn-icon" title="Hapus" onclick="confirmDel('${b._id}')"><i data-lucide="trash-2"></i></button>
-          </div>
+          </div>` : ''}
         </div>
         <div class="card-name">${b.nama_bahan}</div>
         <div class="card-stok">

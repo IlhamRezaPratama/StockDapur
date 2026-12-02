@@ -325,6 +325,20 @@ table{border-collapse:collapse;width:100%}
   width:13px;height:13px;
   color:var(--green-t)
 }
+.role-badge{
+  font-size:.68rem;
+  font-weight:700;
+  padding:.1rem .45rem;
+  border-radius:999px;
+  background:var(--green-bg);
+  color:var(--green-t);
+  text-transform:uppercase;
+  letter-spacing:.03em;
+}
+.role-badge.role-staf{
+  background:var(--yellow-bg);
+  color:var(--yellow-t);
+}
 .btn-logout-icon{
   background:transparent;
   border:none;

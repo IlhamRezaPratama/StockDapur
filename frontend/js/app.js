@@ -12,6 +12,7 @@ let keywordCari   = '';
 let filterStatus  = 'semua';
 
 const el = id => document.getElementById(id);
+const bisaKelola = () => Boolean(penggunaAktif && penggunaAktif.role !== 'staf');
 
 function toast(pesan, tipe) {
   const t = el('toast');
@@ -64,7 +65,7 @@ function render() {
   if (tabAktif === 'rak') {
     updateFilterCounts(daftarBahan);
     const filtered = getFilteredBahan();
-    renderRak(filtered, daftarBahan, keywordCari, resetPencarianFilter);
+    renderRak(filtered, daftarBahan, keywordCari, resetPencarianFilter, bisaKelola());
   }
   if (tabAktif === 'catat')  renderCatat(daftarBahan, riwayat, tipeCatatat);
   if (tabAktif === 'jurnal') renderJurnal(riwayat);
@@ -93,7 +94,11 @@ async function tampilkanApp(pengguna) {
   penggunaAktif = pengguna;
   el('login-page').style.display = 'none';
   el('app').style.display = '';
-  el('user-tag').innerHTML = `<i data-lucide="user-circle"></i> ${pengguna.nama} <button class="btn-logout-icon" id="btn-logout" title="Keluar"><i data-lucide="log-out"></i></button>`;
+  const roleLabel = bisaKelola() ? 'Pemilik' : 'Staf';
+  const roleCls   = bisaKelola() ? '' : ' role-staf';
+  el('user-tag').innerHTML = `<i data-lucide="user-circle"></i> ${pengguna.nama} <span class="role-badge${roleCls}">${roleLabel}</span> <button class="btn-logout-icon" id="btn-logout" title="Keluar"><i data-lucide="log-out"></i></button>`;
+  el('details-add').open = false;
+  el('details-add').style.display = bisaKelola() ? '' : 'none';
   lucide.createIcons();
   el('btn-logout').addEventListener('click', e => { e.preventDefault(); prosesLogout(); });
   const data = await getBahanApi();
@@ -115,6 +120,7 @@ async function prosesLogout() {
 
 async function simpanBahan(e) {
   e.preventDefault();
+  if (!bisaKelola()) return;
   const payload = {
     namaBahan:   el('add-nama').value.trim(),
     satuan:      el('add-satuan').value.trim(),
@@ -140,6 +146,7 @@ async function simpanBahan(e) {
 }
 
 window.startEdit = function(id) {
+  if (!bisaKelola()) return;
   const b = daftarBahan.find(x => x._id === id);
   if (!b) return;
   idSedangEdit = id;
@@ -167,6 +174,7 @@ function resetFormBahan() {
 }
 
 window.confirmDel = function(id) {
+  if (!bisaKelola()) return;
   const b = daftarBahan.find(x => x._id === id);
   if (!b) return;
   idAkanHapus = id;
@@ -175,6 +183,7 @@ window.confirmDel = function(id) {
 };
 
 async function hapusBahan() {
+  if (!bisaKelola()) return;
   if (idAkanHapus !== null) {
     await hapusBahanApi(idAkanHapus);
     daftarBahan = daftarBahan.filter(b => b._id !== idAkanHapus);
